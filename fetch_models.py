@@ -12,7 +12,7 @@ for folder,files in CLONE.items():
         urllib.request.urlretrieve(f"https://huggingface.co/moonbox-dev/OpenVoiceV2-ONNX/resolve/main/{folder}/{name}",out)
         assert hashlib.sha256(out.read_bytes()).hexdigest()==sha, name
 from faster_whisper import download_model
-for name in ("tiny","base")  # best quality uses base in packaged app; size limit:
+for name in ("tiny","base"):  # best quality uses base in packaged app
     print("whisper",name)
     download_model(name, output_dir=str(ROOT/f"whisper-{name}"))
 print("models ready", ROOT)

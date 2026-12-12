@@ -1,1 +1,1 @@
-https://github.com/USERNAME/mjs-studio/releases/latest/download/version.json
+https://github.com/mjsoomro11-cloud/mjs-studio/releases/latest/download/version.json
