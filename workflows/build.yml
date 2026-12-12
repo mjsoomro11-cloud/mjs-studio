@@ -1,0 +1,33 @@
+name: Build MJS Studio apps
+on: [workflow_dispatch, push]
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, label: Windows-Customer, customer: "1"}
+          - {os: windows-latest, label: Windows-Admin, customer: "0"}
+          - {os: macos-15-intel, label: Mac-Intel-Customer, customer: "1"}
+          - {os: macos-15-intel, label: Mac-Intel-Admin, customer: "0"}
+          - {os: macos-15, label: Mac-AppleSilicon-Customer, customer: "1"}
+    runs-on: ${{ matrix.os }}
+    env: {MJS_CUSTOMER: "${{ matrix.customer }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+      - run: python fetch_models.py
+      - run: pyinstaller --noconfirm MJS_Studio.spec
+      - name: Windows installer (Inno Setup)
+        if: runner.os == 'Windows'
+        run: |
+          choco install innosetup -y
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MJS-Studio-${{ matrix.label }}
+          path: |
+            dist/MJS Studio*
+            Output/*.exe
