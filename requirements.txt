@@ -1,0 +1,9 @@
+faster-whisper==1.2.1
+av>=14,<19
+imageio-ffmpeg
+certifi
+edge-tts
+onnxruntime==1.23.2
+numpy
+Pillow
+pyinstaller
