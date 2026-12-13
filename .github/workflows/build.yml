@@ -1,5 +1,7 @@
 name: Build MJS Studio apps
 on: [workflow_dispatch, push]
+permissions:
+  contents: write
 jobs:
   build:
     strategy:
@@ -17,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+      - run: pip install -r requirements.txt
       - run: python fetch_models.py
       - run: pyinstaller --noconfirm MJS_Studio.spec
       - name: Windows installer (Inno Setup)
@@ -25,9 +27,18 @@ jobs:
         run: |
           choco install innosetup -y
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
-      - uses: actions/upload-artifact@v4
-        with:
-          name: MJS-Studio-${{ matrix.label }}
-          path: |
-            dist/MJS Studio*
-            Output/*.exe
+      - name: Package Mac app as zip
+        if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent "dist/MJS Studio.app" "MJS-Studio-${{ matrix.label }}.zip"
+      - name: Rename Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Copy-Item "Output/MJS_Studio_Setup.exe" "MJS-Studio-${{ matrix.label }}-Setup.exe"
+      - name: Upload to GitHub Release (no artifact storage limit)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release view latest-apps --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create latest-apps --repo "$GITHUB_REPOSITORY" --title "MJS Studio latest apps" --notes "Latest MJS Studio builds. Admin builds are for the owner only."
+          gh release upload latest-apps MJS-Studio-${{ matrix.label }}* --repo "$GITHUB_REPOSITORY" --clobber
